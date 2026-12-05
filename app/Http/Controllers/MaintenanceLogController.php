@@ -8,44 +8,100 @@ use App\Models\Mechanic;
 use App\Models\ServiceType;
 use App\Http\Requests\StoreMaintenanceLogRequest;
 use App\Http\Requests\UpdateMaintenanceLogRequest;
-use App\Services\DomainService;
+use App\Services\FleetMaintenanceService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class MaintenanceLogController extends Controller
 {
-    protected DomainService $service;
+    public function __construct(private FleetMaintenanceService $service) {}
 
-    public function __construct(DomainService $service)
+    public function index(): Response
     {
-        $this->service = $service;
+        // Optimized: Paginate results, select only necessary columns for relations
+        $logs = MaintenanceLog::with([
+            'vehicle:id,vin,model,license_plate',
+            'mechanic:id,name',
+            'serviceType:id,description',
+            'partsUsed:id,maintenance_log_id,part_name,quantity,cost',
+        ])
+        ->latest()
+        ->paginate(10)
+        ->withQueryString();
+
+        return Inertia::render('MaintenanceLogs/Index', [
+            'maintenanceLogs' => $logs,
+        ]);
     }
 
-    public function index()
+    public function create(Request $request): Response|JsonResponse
     {
-        // Pagination and Eager Loading
-        $logs = MaintenanceLog::with(['vehicle', 'mechanic', 'serviceType', 'partsUsed'])->paginate(15);
-        return view('logs.index', compact('logs'));
+        $fields = [
+            'vehicles' => Vehicle::orderBy('id')->get(['id', 'vin', 'model', 'license_plate', 'status']),
+            'mechanics' => Mechanic::orderBy('id')->get(['id', 'name', 'phone']),
+            'service_types' => ServiceType::orderBy('id')->get(['id', 'description']),
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json($fields);
+        }
+
+        return Inertia::render('MaintenanceLogs/Create', $fields);
     }
 
-    public function create()
+    public function store(StoreMaintenanceLogRequest $request): JsonResponse|RedirectResponse
     {
-        // Provide dependency data for the creation form
-        $vehicles = Vehicle::all();
-        $mechanics = Mechanic::all();
-        $serviceTypes = ServiceType::all();
+        $attributes = $request->validated();
         
-        return view('logs.create', compact('vehicles', 'mechanics', 'serviceTypes'));
+        $log = $this->service->createMaintenanceLog($attributes);
+
+        // If it's an API request (e.g., from an external app)
+        if ($request->expectsJson()) {
+            return response()->json($log, 201);
+        }
+
+        // Standard Inertia redirect
+        return to_route('maintenance-logs.index')
+            ->with('success', 'Maintenance log created successfully.');
     }
 
-    public function store(StoreMaintenanceLogRequest $request)
-    {
-        $this->service->createMaintenanceLog($request->validated());
-        return redirect()->route('logs.index')->with('success', 'Maintenance log created and vehicle marked In Service.');
+    public function update(
+        UpdateMaintenanceLogRequest $request,
+        MaintenanceLog $maintenanceLog,
+    ): JsonResponse|RedirectResponse {
+        $attributes = $request->validated();
+
+        if (array_key_exists('is_completed', $attributes)) {
+            $attributes['status'] = $attributes['is_completed']
+                ? 'completed'
+                : 'in_progress';
+            unset($attributes['is_completed']);
+        }
+
+        $log = $this->service->updateMaintenanceLog($maintenanceLog, $attributes);
+
+        if ($request->expectsJson()) {
+            return response()->json($log);
+        }
+
+        return to_route('maintenance-logs.index')
+            ->with('success', 'Maintenance log updated successfully.');
     }
 
-    public function update(UpdateMaintenanceLogRequest $request, $id)
-    {
-        $log = MaintenanceLog::findOrFail($id);
-        $this->service->updateMaintenanceLog($log, $request->validated());
-        return redirect()->route('logs.index')->with('success', 'Maintenance log updated.');
+    public function destroy(
+        Request $request,
+        MaintenanceLog $maintenanceLog,
+    ): JsonResponse|RedirectResponse {
+        $this->service->deleteMaintenanceLog($maintenanceLog);
+
+        if ($request->expectsJson()) {
+            return response()->json(null, 204);
+        }
+
+        return to_route('maintenance-logs.index')
+            ->with('success', 'Maintenance log deleted successfully.');
     }
 }

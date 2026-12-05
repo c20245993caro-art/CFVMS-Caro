@@ -9,13 +9,13 @@ use Illuminate\Support\Facades\DB;
 
 class DomainService
 {
-    // 1. Create Vehicle with Sanitization & Forced Uppercase
+    // 1. Create Vehicle
     public function createVehicle(array $data): Vehicle
     {
         return Vehicle::create([
-            'vin' => strtoupper(trim(strip_tags($data['vin']))),
-            'model' => trim(strip_tags($data['model'])),
-            'license_plate' => strtoupper(trim(strip_tags($data['license_plate']))),
+            'vin' => $data['vin'],
+            'model' => $data['model'],
+            'license_plate' => $data['license_plate'],
             'status' => 'Available'
         ]);
     }
@@ -48,7 +48,7 @@ class DomainService
                 foreach ($data['parts'] as $part) {
                     PartUsed::create([
                         'maintenance_log_id' => $log->id,
-                        'part_name' => trim(strip_tags($part['part_name']))
+                        'part_name' => $part['part_name']
                     ]);
                 }
             }

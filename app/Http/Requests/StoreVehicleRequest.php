@@ -9,6 +9,13 @@ class StoreVehicleRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
+        if ($this->has('vehicle_vin') && ! $this->has('vin')) {
+            $this->merge(['vin' => $this->input('vehicle_vin')]);
+        }
+        if ($this->has('vehicle_model') && ! $this->has('model')) {
+            $this->merge(['model' => $this->input('vehicle_model')]);
+        }
+
         $this->merge([
             'vin' => is_string($this->input('vin')) ? strtoupper(trim($this->input('vin'))) : $this->input('vin'),
             'license_plate' => is_string($this->input('license_plate')) ? strtoupper(trim($this->input('license_plate'))) : $this->input('license_plate'),

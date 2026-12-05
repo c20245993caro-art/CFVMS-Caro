@@ -6,19 +6,19 @@ use App\Models\MaintenanceLog;
 use App\Models\Mechanic;
 use App\Models\Vehicle;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class FleetMaintenanceService
 {
     public function createVehicle(array $attributes): Vehicle
     {
-        return DB::transaction(fn () => Vehicle::create($this->sanitizeVehicle($attributes)));
+        return DB::transaction(fn () => Vehicle::create($attributes));
     }
 
     public function updateVehicle(Vehicle $vehicle, array $attributes): Vehicle
     {
         return DB::transaction(function () use ($vehicle, $attributes): Vehicle {
-            $vehicle->update($this->sanitizeVehicle($attributes));
+            $vehicle->update($attributes);
 
             return $vehicle->refresh();
         });
@@ -31,13 +31,13 @@ class FleetMaintenanceService
 
     public function createMechanic(array $attributes): Mechanic
     {
-        return DB::transaction(fn () => Mechanic::create($this->sanitizeMechanic($attributes)));
+        return DB::transaction(fn () => Mechanic::create($attributes));
     }
 
     public function updateMechanic(Mechanic $mechanic, array $attributes): Mechanic
     {
         return DB::transaction(function () use ($mechanic, $attributes): Mechanic {
-            $mechanic->update($this->sanitizeMechanic($attributes));
+            $mechanic->update($attributes);
 
             return $mechanic->refresh();
         });
@@ -46,15 +46,27 @@ class FleetMaintenanceService
     public function createMaintenanceLog(array $attributes): MaintenanceLog
     {
         return DB::transaction(function () use ($attributes): MaintenanceLog {
-            $parts = $this->sanitizeParts($attributes['parts_used'] ?? []);
-            $attributes = $this->sanitizeMaintenanceLog($attributes);
+            // 1. Sanitize parts_used: Ensure it's an array before mapping
+            $rawParts = $attributes['parts_used'] ?? [];
+            if (!is_array($rawParts)) {
+                $rawParts = [];
+            }
+
+            $parts = array_map(
+                fn (string $part): array => ['part_name' => trim($part)],
+                $rawParts
+            );
+            
             unset($attributes['parts_used']);
+            
             $attributes['status'] = $attributes['status'] ?? 'in_progress';
-            $attributes['parts_cost'] = $attributes['parts_cost'] ?? 0;
+            $attributes['parts_cost'] = MaintenanceLog::normalizeCost($attributes['parts_cost'] ?? 0);
+            $attributes['labor_cost'] = MaintenanceLog::normalizeCost($attributes['labor_cost'] ?? 0);
             $attributes['total_service_cost'] = round((float) $attributes['parts_cost'] + (float) $attributes['labor_cost'], 2);
 
             $log = MaintenanceLog::create($attributes);
             $log->partsUsed()->createMany($parts);
+            
             $this->refreshVehicleStatus($log->vehicle);
 
             return $log->load(['vehicle', 'mechanic', 'serviceType', 'partsUsed']);
@@ -67,8 +79,16 @@ class FleetMaintenanceService
             $previousVehicle = $log->vehicle;
             $previousVehicleId = $log->vehicle_id;
             $replaceParts = array_key_exists('parts_used', $attributes);
-            $parts = $replaceParts ? $this->sanitizeParts($attributes['parts_used']) : null;
-            $attributes = $this->sanitizeMaintenanceLog($attributes);
+            
+            // 2. Sanitize parts_used for updates
+            $parts = null;
+            if ($replaceParts) {
+                $rawParts = $attributes['parts_used'] ?? [];
+                $parts = is_array($rawParts) 
+                    ? array_map(fn (string $part): array => ['part_name' => trim($part)], $rawParts)
+                    : [];
+            }
+            
             unset($attributes['parts_used']);
 
             $values = array_merge($log->only([
@@ -80,7 +100,12 @@ class FleetMaintenanceService
                 'labor_cost',
                 'status',
             ]), $attributes);
+
+            // 3. Ensure costs are never null and normalized
+            $values['parts_cost'] = MaintenanceLog::normalizeCost($values['parts_cost'] ?? 0);
+            $values['labor_cost'] = MaintenanceLog::normalizeCost($values['labor_cost'] ?? 0);
             $values['total_service_cost'] = round((float) $values['parts_cost'] + (float) $values['labor_cost'], 2);
+            
             $log->update($values);
 
             if ($replaceParts) {
@@ -88,13 +113,17 @@ class FleetMaintenanceService
                 $log->partsUsed()->createMany($parts);
             }
 
+            // 4. Safely refresh statuses (Prevent null errors if vehicle was deleted)
             $log->unsetRelation('vehicle');
             $currentVehicle = $log->vehicle;
 
-            if ($previousVehicleId !== $currentVehicle->id) {
+            if ($previousVehicle instanceof Vehicle && $previousVehicleId !== $currentVehicle?->id) {
                 $this->refreshVehicleStatus($previousVehicle);
             }
-            $this->refreshVehicleStatus($currentVehicle);
+            
+            if ($currentVehicle instanceof Vehicle) {
+                $this->refreshVehicleStatus($currentVehicle);
+            }
 
             return $log->refresh()->load(['vehicle', 'mechanic', 'serviceType', 'partsUsed']);
         });
@@ -105,64 +134,12 @@ class FleetMaintenanceService
         DB::transaction(function () use ($log): void {
             $vehicle = $log->vehicle;
             $log->delete();
-            $this->refreshVehicleStatus($vehicle);
+            
+            // 5. Prevent null error if vehicle is already gone
+            if ($vehicle instanceof Vehicle) {
+                $this->refreshVehicleStatus($vehicle);
+            }
         });
-    }
-
-    private function sanitizeVehicle(array $attributes): array
-    {
-        foreach (['vehicle_vin', 'vehicle_model', 'license_plate'] as $field) {
-            if (array_key_exists($field, $attributes)) {
-                $attributes[$field] = trim(strip_tags($attributes[$field]));
-            }
-        }
-
-        if (array_key_exists('vehicle_vin', $attributes)) {
-            $attributes['vehicle_vin'] = Str::upper($attributes['vehicle_vin']);
-        }
-
-        if (array_key_exists('license_plate', $attributes)) {
-            $attributes['license_plate'] = Str::upper($attributes['license_plate']);
-        }
-
-        return $attributes;
-    }
-
-    private function sanitizeMaintenanceLog(array $attributes): array
-    {
-        if (array_key_exists('parts_cost', $attributes)) {
-            $attributes['parts_cost'] = round((float) $attributes['parts_cost'], 2);
-        }
-
-        if (array_key_exists('labor_cost', $attributes)) {
-            $attributes['labor_cost'] = round((float) $attributes['labor_cost'], 2);
-        }
-
-        return $attributes;
-    }
-
-    private function sanitizeMechanic(array $attributes): array
-    {
-        foreach (['name', 'phone'] as $field) {
-            if (array_key_exists($field, $attributes)) {
-                $attributes[$field] = trim(strip_tags($attributes[$field]));
-            }
-        }
-
-        if (array_key_exists('phone', $attributes)) {
-            $phone = $attributes['phone'];
-            $digits = preg_replace('/\D+/', '', $phone);
-            $attributes['phone'] = str_starts_with($phone, '+') ? '+'.$digits : $digits;
-        }
-
-        return $attributes;
-    }
-
-    private function sanitizeParts(array $parts): array
-    {
-        return array_map(fn (string $part): array => [
-            'part_name' => trim(strip_tags($part)),
-        ], $parts);
     }
 
     private function refreshVehicleStatus(Vehicle $vehicle): void
