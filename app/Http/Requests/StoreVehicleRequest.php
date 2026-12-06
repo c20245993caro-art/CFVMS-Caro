@@ -23,7 +23,7 @@ class StoreVehicleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'vehicle_vin' => ['required', 'string', 'size:17', Rule::unique('vehicles', 'vehicle_vin')],
+            'vehicle_vin' => ['required', 'string', 'size:17', Rule::unique('vehicles', 'vin')],
             'vehicle_model' => ['required', 'string', 'max:255'],
             'license_plate' => ['required', 'string', 'max:255', Rule::unique('vehicles', 'license_plate')],
         ];
