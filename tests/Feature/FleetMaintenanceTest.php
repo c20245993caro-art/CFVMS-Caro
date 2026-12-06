@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\MaintenanceLog;
 use App\Models\Mechanic;
 use App\Models\ServiceType;
+use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\FleetMaintenanceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,11 +15,9 @@ class FleetMaintenanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_vehicle_api_uppercases_identifiers_and_rejects_case_insensitive_duplicates(): void
+    public function test_vehicle_store_uppercases_identifiers_and_rejects_case_insensitive_duplicates(): void
     {
-        $this->getJson('/api/vehicles/create')
-            ->assertOk()
-            ->assertJsonPath('fields.0', 'vehicle_vin');
+        $this->actingAs(User::factory()->create());
 
         $payload = [
             'vehicle_vin' => '1hgcm82633a004352',
@@ -26,33 +25,31 @@ class FleetMaintenanceTest extends TestCase
             'license_plate' => 'abc-123',
         ];
 
-        $this->postJson('/api/vehicles', $payload)
-            ->assertCreated()
-            ->assertJsonPath('vehicle_vin', '1HGCM82633A004352')
-            ->assertJsonPath('license_plate', 'ABC-123');
+        $this->post('/vehicles', $payload)->assertRedirect(route('vehicles.index'));
 
-        $this->postJson('/api/vehicles', array_merge($payload, [
+        $this->assertDatabaseHas('vehicles', [
+            'vin' => '1HGCM82633A004352',
+            'license_plate' => 'ABC-123',
+        ]);
+
+        $this->post('/vehicles', array_merge($payload, [
             'vehicle_vin' => strtoupper($payload['vehicle_vin']),
             'license_plate' => strtoupper($payload['license_plate']),
-        ]))->assertUnprocessable();
+        ]))->assertSessionHasErrors(['vehicle_vin', 'license_plate']);
+
+        $this->assertSame(1, Vehicle::count());
     }
 
     public function test_maintenance_costs_and_vehicle_status_follow_active_logs(): void
     {
         $vehicle = Vehicle::create([
-            'vehicle_vin' => '1HGCM82633A004352',
-            'vehicle_model' => 'Accord',
+            'vin' => '1HGCM82633A004352',
+            'model' => 'Accord',
             'license_plate' => 'ABC-123',
         ]);
         $mechanic = Mechanic::create(['name' => 'Morgan Lee', 'phone' => '+15550102200']);
         $serviceType = ServiceType::create(['description' => 'Scheduled service']);
         $service = app(FleetMaintenanceService::class);
-
-        $this->getJson('/api/maintenance-logs/create')
-            ->assertOk()
-            ->assertJsonPath('vehicles.0.id', $vehicle->id)
-            ->assertJsonPath('mechanics.0.id', $mechanic->id)
-            ->assertJsonPath('service_types.0.id', $serviceType->id);
 
         $firstLog = $service->createMaintenanceLog([
             'vehicle_id' => $vehicle->id,

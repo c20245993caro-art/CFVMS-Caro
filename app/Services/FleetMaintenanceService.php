@@ -111,14 +111,14 @@ class FleetMaintenanceService
 
     private function sanitizeVehicle(array $attributes): array
     {
-        foreach (['vehicle_vin', 'vehicle_model', 'license_plate'] as $field) {
+        foreach (['vin', 'model', 'license_plate'] as $field) {
             if (array_key_exists($field, $attributes)) {
                 $attributes[$field] = trim(strip_tags($attributes[$field]));
             }
         }
 
-        if (array_key_exists('vehicle_vin', $attributes)) {
-            $attributes['vehicle_vin'] = Str::upper($attributes['vehicle_vin']);
+        if (array_key_exists('vin', $attributes)) {
+            $attributes['vin'] = Str::upper($attributes['vin']);
         }
 
         if (array_key_exists('license_plate', $attributes)) {
