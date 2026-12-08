@@ -1,11 +1,27 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+
+type MaintenanceLog = {
+    id: number;
+    status: string | null;
+    vehicle?: {
+        model?: string | null;
+        vin?: string | null;
+        license_plate?: string | null;
+    } | null;
+    service_type?: {
+        description?: string | null;
+    } | null;
+    mechanic?: {
+        name?: string | null;
+    } | null;
+};
 
 type PaginatedItems<T> = T[] | { data: T[] };
 
-export default function Index({ maintenanceLogs }: { maintenanceLogs: PaginatedItems<any> }) {
+export default function Index({ maintenanceLogs }: { maintenanceLogs: PaginatedItems<MaintenanceLog> }) {
     const items = Array.isArray(maintenanceLogs) ? maintenanceLogs : maintenanceLogs.data;
 
     return (
@@ -42,7 +58,21 @@ export default function Index({ maintenanceLogs }: { maintenanceLogs: PaginatedI
                                                 {log.mechanic?.name ? ` · ${log.mechanic.name}` : ''}
                                             </p>
                                         </div>
-                                        <span className="rounded-full border px-2.5 py-1 text-xs font-medium">{log.status || 'Pending'}</span>
+                                        <div className="flex items-center gap-3">
+                                            <span className="rounded-full border px-2.5 py-1 text-xs font-medium">
+                                                {log.status === 'in_progress' ? 'In progress' : log.status === 'completed' ? 'Completed' : log.status || 'Pending'}
+                                            </span>
+                                            {log.status === 'in_progress' && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => router.patch(`/maintenance-logs/${log.id}`, { status: 'completed' }, { preserveScroll: true })}
+                                                >
+                                                    Mark completed
+                                                </Button>
+                                            )}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
