@@ -8,17 +8,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('maintenance_logs', function (Blueprint $table) {
-            $table->enum('status', ['in_progress', 'completed'])
-                  ->default('in_progress')
-                  ->after('total_service_cost');
-        });
+        if (! Schema::hasColumn('maintenance_logs', 'status')) {
+            Schema::table('maintenance_logs', function (Blueprint $table) {
+                $table->enum('status', ['in_progress', 'completed'])
+                    ->default('in_progress')
+                    ->after('total_service_cost');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('maintenance_logs', function (Blueprint $table) {
-            $table->dropColumn('status');
-        });
+        if (Schema::hasColumn('maintenance_logs', 'status')) {
+            Schema::table('maintenance_logs', function (Blueprint $table) {
+                $table->dropColumn('status');
+            });
+        }
     }
 };

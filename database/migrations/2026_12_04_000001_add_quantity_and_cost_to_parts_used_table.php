@@ -8,16 +8,36 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('parts_used', function (Blueprint $table) {
-            $table->unsignedInteger('quantity')->default(1);
-            $table->decimal('cost', 10, 2)->default(0);
-        });
+        $addQuantity = ! Schema::hasColumn('parts_used', 'quantity');
+        $addCost = ! Schema::hasColumn('parts_used', 'cost');
+
+        if ($addQuantity || $addCost) {
+            Schema::table('parts_used', function (Blueprint $table) use ($addQuantity, $addCost) {
+                if ($addQuantity) {
+                    $table->unsignedInteger('quantity')->default(1);
+                }
+
+                if ($addCost) {
+                    $table->decimal('cost', 10, 2)->default(0);
+                }
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('parts_used', function (Blueprint $table) {
-            $table->dropColumn(['quantity', 'cost']);
-        });
+        $dropQuantity = Schema::hasColumn('parts_used', 'quantity');
+        $dropCost = Schema::hasColumn('parts_used', 'cost');
+
+        if ($dropQuantity || $dropCost) {
+            Schema::table('parts_used', function (Blueprint $table) use ($dropQuantity, $dropCost) {
+                $columns = array_filter([
+                    $dropQuantity ? 'quantity' : null,
+                    $dropCost ? 'cost' : null,
+                ]);
+
+                $table->dropColumn($columns);
+            });
+        }
     }
 };

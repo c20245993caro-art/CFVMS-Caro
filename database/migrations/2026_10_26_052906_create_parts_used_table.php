@@ -8,16 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('parts_used', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('maintenance_log_id')->constrained()->onDelete('cascade');
-            $table->string('part_name');
-            $table->timestamps();
-        });
+        // The canonical table is created by the earlier migration.
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('parts_used');
+        // Retained for compatibility with databases that recorded this migration.
     }
 };
