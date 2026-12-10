@@ -5,7 +5,13 @@ import { Head, Link } from '@inertiajs/react';
 
 type PaginatedItems<T> = T[] | { data: T[] };
 
-export default function Index({ serviceTypes }: { serviceTypes: PaginatedItems<any> }) {
+type ServiceType = {
+    id: number;
+    description: string;
+    price: string;
+};
+
+export default function Index({ serviceTypes }: { serviceTypes: PaginatedItems<ServiceType> }) {
     const items = Array.isArray(serviceTypes) ? serviceTypes : serviceTypes.data;
 
     return (
@@ -31,9 +37,17 @@ export default function Index({ serviceTypes }: { serviceTypes: PaginatedItems<a
                         ) : (
                             <div className="divide-y">
                                 {items.map((type) => (
-                                    <div key={type.id} className="flex items-center justify-between px-6 py-4">
-                                        <span className="font-medium">{type.description}</span>
-                                        <span className="text-muted-foreground text-sm">#{type.id}</span>
+                                    <div key={type.id} className="flex items-center justify-between gap-4 px-6 py-4">
+                                        <div>
+                                            <p className="font-medium">{type.description}</p>
+                                            <p className="text-muted-foreground mt-1 text-sm">₱{Number(type.price).toFixed(2)}</p>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <span className="text-muted-foreground text-sm">#{type.id}</span>
+                                            <Button asChild size="sm" variant="outline">
+                                                <Link href={`/service-types/${type.id}/edit`}>Edit</Link>
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>

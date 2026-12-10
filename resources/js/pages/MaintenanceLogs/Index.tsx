@@ -6,6 +6,10 @@ import { Head, Link, router } from '@inertiajs/react';
 type MaintenanceLog = {
     id: number;
     status: string | null;
+    service_type_cost: string | null;
+    labor_cost: string | null;
+    parts_cost: string | null;
+    total_service_cost: string | null;
     vehicle?: {
         model?: string | null;
         vin?: string | null;
@@ -57,17 +61,30 @@ export default function Index({ maintenanceLogs }: { maintenanceLogs: PaginatedI
                                                 {log.service_type?.description || 'Maintenance service'}
                                                 {log.mechanic?.name ? ` · ${log.mechanic.name}` : ''}
                                             </p>
+                                            <p className="mt-2 text-sm font-semibold">
+                                                Total ₱{Number(log.total_service_cost ?? 0).toFixed(2)}
+                                                <span className="text-muted-foreground ml-2 font-normal">
+                                                    (Service ₱{Number(log.service_type_cost ?? 0).toFixed(2)} + Labor ₱
+                                                    {Number(log.labor_cost ?? 0).toFixed(2)} + Parts ₱{Number(log.parts_cost ?? 0).toFixed(2)})
+                                                </span>
+                                            </p>
                                         </div>
                                         <div className="flex items-center gap-3">
                                             <span className="rounded-full border px-2.5 py-1 text-xs font-medium">
-                                                {log.status === 'in_progress' ? 'In progress' : log.status === 'completed' ? 'Completed' : log.status || 'Pending'}
+                                                {log.status === 'in_progress'
+                                                    ? 'In progress'
+                                                    : log.status === 'completed'
+                                                      ? 'Completed'
+                                                      : log.status || 'Pending'}
                                             </span>
                                             {log.status === 'in_progress' && (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
                                                     size="sm"
-                                                    onClick={() => router.patch(`/maintenance-logs/${log.id}`, { status: 'completed' }, { preserveScroll: true })}
+                                                    onClick={() =>
+                                                        router.patch(`/maintenance-logs/${log.id}`, { status: 'completed' }, { preserveScroll: true })
+                                                    }
                                                 >
                                                     Mark completed
                                                 </Button>

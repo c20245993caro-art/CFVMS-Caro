@@ -92,11 +92,15 @@ export default function Create({ maintenanceLogs }: { maintenanceLogs: Maintenan
                                 </label>
                                 <Input
                                     id="quantity"
-                                    type="number"
-                                    min="1"
-                                    step="1"
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={6}
+                                    pattern="[0-9]{1,6}"
                                     value={form.data.quantity}
-                                    onChange={(event) => form.setData('quantity', event.target.value)}
+                                    onChange={(event) => {
+                                        const value = event.target.value;
+                                        if (/^\d{0,6}$/.test(value)) form.setData('quantity', value);
+                                    }}
                                     required
                                 />
                                 {form.errors.quantity && <p className="text-destructive text-sm">{form.errors.quantity}</p>}
@@ -107,11 +111,15 @@ export default function Create({ maintenanceLogs }: { maintenanceLogs: Maintenan
                                 </label>
                                 <Input
                                     id="cost"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
+                                    type="text"
+                                    inputMode="decimal"
+                                    maxLength={9}
+                                    pattern="[0-9]{1,6}(\.[0-9]{1,2})?"
                                     value={form.data.cost}
-                                    onChange={(event) => form.setData('cost', event.target.value)}
+                                    onChange={(event) => {
+                                        const value = event.target.value;
+                                        if (/^\d{0,6}(\.\d{0,2})?$/.test(value)) form.setData('cost', value);
+                                    }}
                                     required
                                 />
                                 {form.errors.cost && <p className="text-destructive text-sm">{form.errors.cost}</p>}

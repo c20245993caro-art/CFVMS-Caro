@@ -43,6 +43,39 @@ class ProfileUpdateTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_profile_information_is_trimmed_sanitized_and_normalized()
+    {
+        $user = User::factory()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/settings/profile', [
+                'name' => '  <b>Test User</b>  ',
+                'email' => '  Test@Example.COM  ',
+            ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $user->refresh();
+
+        $this->assertSame('Test User', $user->name);
+        $this->assertSame('test@example.com', $user->email);
+    }
+
+    public function test_profile_rejects_empty_or_oversized_values()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/settings/profile')
+            ->patch('/settings/profile', [
+                'name' => '   ',
+                'email' => str_repeat('a', 256).'@example.com',
+            ])
+            ->assertSessionHasErrors(['name', 'email'])
+            ->assertRedirect('/settings/profile');
+    }
+
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
     {
         $user = User::factory()->create();

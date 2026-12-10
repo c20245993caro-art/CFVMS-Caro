@@ -135,11 +135,12 @@ class DashboardController extends Controller
         $end   = now()->endOfMonth();
 
         $rows = MaintenanceLog::whereBetween('service_date', [$start, $end])
-            ->selectRaw('sum(parts_cost) as parts, sum(labor_cost) as labor, sum(total_service_cost) as total')
+            ->selectRaw('sum(parts_cost) as parts, sum(service_type_cost) as service, sum(labor_cost) as labor, sum(total_service_cost) as total')
             ->first();
 
         return response()->json([
             'parts_cost'  => round((float) ($rows->parts  ?? 0), 2),
+            'service_type_cost' => round((float) ($rows->service ?? 0), 2),
             'labor_cost'  => round((float) ($rows->labor  ?? 0), 2),
             'total_cost'  => round((float) ($rows->total  ?? 0), 2),
             'month'       => now()->format('F Y'),

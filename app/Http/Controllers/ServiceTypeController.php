@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreServiceTypeRequest;
+use App\Http\Requests\UpdateServiceTypeRequest;
 use App\Models\ServiceType;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,7 +13,7 @@ class ServiceTypeController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = ServiceType::select(['id', 'description']);
+        $query = ServiceType::select(['id', 'description', 'price']);
 
         if ($request->filled('search')) {
             $query->where('description', 'like', '%'.$request->input('search').'%');
@@ -36,5 +37,19 @@ class ServiceTypeController extends Controller
         ServiceType::create($request->validated());
 
         return to_route('service-types.index')->with('success', 'Service type added successfully.');
+    }
+
+    public function edit(ServiceType $serviceType): Response
+    {
+        return Inertia::render('ServiceTypes/Edit', [
+            'serviceType' => $serviceType,
+        ]);
+    }
+
+    public function update(UpdateServiceTypeRequest $request, ServiceType $serviceType)
+    {
+        $serviceType->update($request->validated());
+
+        return to_route('service-types.index')->with('success', 'Service type updated successfully.');
     }
 }

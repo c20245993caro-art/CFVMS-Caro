@@ -52,7 +52,7 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('parts-used', PartUsedController::class)
         ->only(['index', 'create', 'store']);
     Route::resource('service-types', ServiceTypeController::class)
-        ->only(['index', 'create', 'store']);
+        ->only(['index', 'create', 'store', 'edit', 'update']);
 });
 
 require __DIR__.'/settings.php';

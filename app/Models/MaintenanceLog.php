@@ -14,6 +14,7 @@ class MaintenanceLog extends Model
         'vehicle_id', 
         'mechanic_id', 
         'service_type_id', 
+        'service_type_cost',
         'service_date', 
         'parts_cost',
         'labor_cost', 
@@ -24,6 +25,7 @@ class MaintenanceLog extends Model
 
     protected $casts = [
         'parts_cost' => 'decimal:2',
+        'service_type_cost' => 'decimal:2',
         'labor_cost' => 'decimal:2',
         'total_service_cost' => 'decimal:2',
         'service_date' => 'date',
@@ -73,7 +75,9 @@ class MaintenanceLog extends Model
     {
         $partsCost = $this->partsUsed()->sum('cost');
         $this->parts_cost = self::normalizeCost($partsCost);
-        $this->total_service_cost = self::normalizeCost($partsCost + (float) $this->labor_cost);
+        $this->total_service_cost = self::normalizeCost(
+            $partsCost + (float) $this->service_type_cost + (float) $this->labor_cost
+        );
         $this->save();
 
         return $this->total_service_cost;

@@ -7,8 +7,14 @@ function fmt(n: number) {
 
 export function CostSummary({ data }: { data: CostData }) {
     const rows = [
-        { label: 'Parts Cost',  value: data.parts_cost, bar: data.total_cost > 0 ? data.parts_cost / data.total_cost : 0, color: 'bg-blue-400' },
-        { label: 'Labor Cost',  value: data.labor_cost, bar: data.total_cost > 0 ? data.labor_cost / data.total_cost : 0, color: 'bg-violet-400' },
+        {
+            label: 'Service Type Cost',
+            value: data.service_type_cost,
+            bar: data.total_cost > 0 ? data.service_type_cost / data.total_cost : 0,
+            color: 'bg-orange-400',
+        },
+        { label: 'Parts Cost', value: data.parts_cost, bar: data.total_cost > 0 ? data.parts_cost / data.total_cost : 0, color: 'bg-blue-400' },
+        { label: 'Labor Cost', value: data.labor_cost, bar: data.total_cost > 0 ? data.labor_cost / data.total_cost : 0, color: 'bg-violet-400' },
     ];
 
     return (
@@ -28,13 +34,10 @@ export function CostSummary({ data }: { data: CostData }) {
                     <div key={r.label}>
                         <div className="mb-1 flex items-center justify-between text-sm">
                             <span className="text-gray-500">{r.label}</span>
-                            <span className="font-semibold tabular-nums text-gray-800">{fmt(r.value)}</span>
+                            <span className="font-semibold text-gray-800 tabular-nums">{fmt(r.value)}</span>
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-gray-100">
-                            <div
-                                className={`h-1.5 rounded-full ${r.color} transition-all duration-500`}
-                                style={{ width: `${r.bar * 100}%` }}
-                            />
+                            <div className={`h-1.5 rounded-full ${r.color} transition-all duration-500`} style={{ width: `${r.bar * 100}%` }} />
                         </div>
                     </div>
                 ))}
@@ -42,7 +45,7 @@ export function CostSummary({ data }: { data: CostData }) {
 
             <div className="flex items-center justify-between rounded-lg bg-gray-50 px-4 py-3">
                 <span className="text-sm font-medium text-gray-600">Total This Month</span>
-                <span className="text-lg font-bold tabular-nums text-gray-900">{fmt(data.total_cost)}</span>
+                <span className="text-lg font-bold text-gray-900 tabular-nums">{fmt(data.total_cost)}</span>
             </div>
         </div>
     );

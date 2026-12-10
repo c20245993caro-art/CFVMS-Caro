@@ -47,10 +47,12 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
 
                             <Input
                                 id="name"
+                                name="name"
                                 className="mt-1 block w-full"
                                 value={data.name}
                                 onChange={(e) => setData('name', e.target.value)}
                                 required
+                                maxLength={255}
                                 autoComplete="name"
                                 placeholder="Full name"
                             />
@@ -63,11 +65,13 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
 
                             <Input
                                 id="email"
+                                name="email"
                                 type="email"
                                 className="mt-1 block w-full"
                                 value={data.email}
                                 onChange={(e) => setData('email', e.target.value)}
                                 required
+                                maxLength={255}
                                 autoComplete="username"
                                 placeholder="Email address"
                             />

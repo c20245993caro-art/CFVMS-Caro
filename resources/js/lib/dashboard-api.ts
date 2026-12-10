@@ -54,6 +54,7 @@ export interface ActivityEvent {
 
 export interface CostData {
     parts_cost: number;
+    service_type_cost: number;
     labor_cost: number;
     total_cost: number;
     month: string;
@@ -72,7 +73,7 @@ const MOCK_KPIS: KpiData = {
 const MOCK_FLEET_STATUS: FleetStatusData = {
     total: 12,
     slices: [
-        { name: 'Available',  value: 8, color: '#10B981' },
+        { name: 'Available', value: 8, color: '#10B981' },
         { name: 'In Service', value: 4, color: '#F59E0B' },
     ],
 };
@@ -106,30 +107,31 @@ const MOCK_IN_SERVICE: InServiceRow[] = [
 ];
 
 const MOCK_TOP_SERVICES: TopService[] = [
-    { name: 'Oil Change',        count: 18 },
-    { name: 'Brake Inspection',  count: 11 },
-    { name: 'Tire Rotation',     count:  9 },
-    { name: 'Engine Tune-Up',    count:  5 },
-    { name: 'AC Service',        count:  3 },
+    { name: 'Oil Change', count: 18 },
+    { name: 'Brake Inspection', count: 11 },
+    { name: 'Tire Rotation', count: 9 },
+    { name: 'Engine Tune-Up', count: 5 },
+    { name: 'AC Service', count: 3 },
 ];
 
 const MOCK_ACTIVITY: ActivityEvent[] = [
-    { type: 'opened',    message: 'Maintenance opened for 2T1BURHE0JC027500',    time: new Date(Date.now() - 2 * 3600000).toISOString() },
+    { type: 'opened', message: 'Maintenance opened for 2T1BURHE0JC027500', time: new Date(Date.now() - 2 * 3600000).toISOString() },
     { type: 'completed', message: 'Maintenance completed for 3VWFE21C04M000001', time: new Date(Date.now() - 5 * 3600000).toISOString() },
-    { type: 'opened',    message: 'Maintenance opened for 1HGCM82633A004352',    time: new Date(Date.now() - 8 * 3600000).toISOString() },
+    { type: 'opened', message: 'Maintenance opened for 1HGCM82633A004352', time: new Date(Date.now() - 8 * 3600000).toISOString() },
     { type: 'completed', message: 'Maintenance completed for 2T1BURHE0JC027500', time: new Date(Date.now() - 26 * 3600000).toISOString() },
-    { type: 'opened',    message: 'Maintenance opened for 3VWFE21C04M000001',    time: new Date(Date.now() - 30 * 3600000).toISOString() },
+    { type: 'opened', message: 'Maintenance opened for 3VWFE21C04M000001', time: new Date(Date.now() - 30 * 3600000).toISOString() },
     { type: 'completed', message: 'Maintenance completed for 1HGCM82633A004352', time: new Date(Date.now() - 48 * 3600000).toISOString() },
-    { type: 'opened',    message: 'Maintenance opened for 2T1BURHE0JC027500',    time: new Date(Date.now() - 52 * 3600000).toISOString() },
+    { type: 'opened', message: 'Maintenance opened for 2T1BURHE0JC027500', time: new Date(Date.now() - 52 * 3600000).toISOString() },
     { type: 'completed', message: 'Maintenance completed for 3VWFE21C04M000001', time: new Date(Date.now() - 60 * 3600000).toISOString() },
-    { type: 'opened',    message: 'Maintenance opened for 1HGCM82633A004352',    time: new Date(Date.now() - 72 * 3600000).toISOString() },
+    { type: 'opened', message: 'Maintenance opened for 1HGCM82633A004352', time: new Date(Date.now() - 72 * 3600000).toISOString() },
     { type: 'completed', message: 'Maintenance completed for 2T1BURHE0JC027500', time: new Date(Date.now() - 80 * 3600000).toISOString() },
 ];
 
 const MOCK_COSTS: CostData = {
-    parts_cost:  1240.50,
-    labor_cost:  2890.00,
-    total_cost:  4130.50,
+    parts_cost: 1240.5,
+    service_type_cost: 0,
+    labor_cost: 2890.0,
+    total_cost: 4130.5,
     month: 'November 2026',
 };
 
@@ -155,7 +157,7 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
         body: body ? JSON.stringify(body) : undefined,
     });
     if (!res.ok) {
-        const data = await res.json().catch(() => ({})) as Record<string, unknown>;
+        const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         throw new Error((data.message as string) ?? `API ${path} failed: ${res.status}`);
     }
     return res.json() as Promise<T>;
@@ -168,13 +170,13 @@ function delay<T>(data: T, ms = 600): Promise<T> {
 // ── Public API ────────────────────────────────────────────────────────────────
 
 export const dashboardApi = {
-    fetchKpis:       (): Promise<KpiData>         => MOCK_MODE ? delay(MOCK_KPIS)         : get('dashboard/kpis'),
-    fetchFleetStatus:(): Promise<FleetStatusData>  => MOCK_MODE ? delay(MOCK_FLEET_STATUS) : get('dashboard/fleet-status'),
-    fetchWeeklyLogs: (): Promise<WeeklyDay[]>      => MOCK_MODE ? delay(MOCK_WEEKLY)       : get('dashboard/weekly-logs'),
-    fetchInService:  (): Promise<InServiceRow[]>   => MOCK_MODE ? delay(MOCK_IN_SERVICE)   : get('dashboard/in-service'),
-    fetchTopServices:(): Promise<TopService[]>     => MOCK_MODE ? delay(MOCK_TOP_SERVICES) : get('dashboard/top-services'),
-    fetchActivity:   (): Promise<ActivityEvent[]>  => MOCK_MODE ? delay(MOCK_ACTIVITY)     : get('dashboard/activity'),
-    fetchCosts:      (): Promise<CostData>         => MOCK_MODE ? delay(MOCK_COSTS)        : get('dashboard/costs'),
+    fetchKpis: (): Promise<KpiData> => (MOCK_MODE ? delay(MOCK_KPIS) : get('dashboard/kpis')),
+    fetchFleetStatus: (): Promise<FleetStatusData> => (MOCK_MODE ? delay(MOCK_FLEET_STATUS) : get('dashboard/fleet-status')),
+    fetchWeeklyLogs: (): Promise<WeeklyDay[]> => (MOCK_MODE ? delay(MOCK_WEEKLY) : get('dashboard/weekly-logs')),
+    fetchInService: (): Promise<InServiceRow[]> => (MOCK_MODE ? delay(MOCK_IN_SERVICE) : get('dashboard/in-service')),
+    fetchTopServices: (): Promise<TopService[]> => (MOCK_MODE ? delay(MOCK_TOP_SERVICES) : get('dashboard/top-services')),
+    fetchActivity: (): Promise<ActivityEvent[]> => (MOCK_MODE ? delay(MOCK_ACTIVITY) : get('dashboard/activity')),
+    fetchCosts: (): Promise<CostData> => (MOCK_MODE ? delay(MOCK_COSTS) : get('dashboard/costs')),
 
     completeMaintenance(logId: number): Promise<{ message: string }> {
         if (MOCK_MODE) return delay({ message: 'Vehicle marked Available.' });
@@ -185,7 +187,7 @@ export const dashboardApi = {
 // ── Time helper (exported for widgets) ───────────────────────────────────────
 export function timeAgo(isoString: string): string {
     const diff = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
-    if (diff < 60)   return `${diff}s ago`;
+    if (diff < 60) return `${diff}s ago`;
     if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
     return `${Math.floor(diff / 86400)}d ago`;

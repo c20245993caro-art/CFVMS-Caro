@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\MaintenanceLog;
-use App\Models\Vehicle;
-use App\Models\Mechanic;
-use App\Models\ServiceType;
 use App\Http\Requests\StoreMaintenanceLogRequest;
 use App\Http\Requests\UpdateMaintenanceLogRequest;
+use App\Models\MaintenanceLog;
+use App\Models\Mechanic;
+use App\Models\ServiceType;
+use App\Models\Vehicle;
 use App\Services\FleetMaintenanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,9 +28,9 @@ class MaintenanceLogController extends Controller
             'serviceType:id,description',
             'partsUsed:id,maintenance_log_id,part_name,quantity,cost',
         ])
-        ->latest()
-        ->paginate(10)
-        ->withQueryString();
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
         return Inertia::render('MaintenanceLogs/Index', [
             'maintenanceLogs' => $logs,
@@ -42,7 +42,7 @@ class MaintenanceLogController extends Controller
         $fields = [
             'vehicles' => Vehicle::orderBy('id')->get(['id', 'vin', 'model', 'license_plate', 'status']),
             'mechanics' => Mechanic::orderBy('id')->get(['id', 'name', 'phone']),
-            'service_types' => ServiceType::orderBy('id')->get(['id', 'description']),
+            'service_types' => ServiceType::orderBy('id')->get(['id', 'description', 'price']),
         ];
 
         if ($request->expectsJson()) {
@@ -55,7 +55,7 @@ class MaintenanceLogController extends Controller
     public function store(StoreMaintenanceLogRequest $request): JsonResponse|RedirectResponse
     {
         $attributes = $request->validated();
-        
+
         $log = $this->service->createMaintenanceLog($attributes);
 
         // If it's an API request (e.g., from an external app)

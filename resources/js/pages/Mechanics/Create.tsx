@@ -30,7 +30,16 @@ export default function Create() {
                         <label htmlFor="name" className="text-sm font-medium">
                             Name
                         </label>
-                        <Input id="name" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} required autoFocus />
+                        <Input
+                            id="name"
+                            value={form.data.name}
+                            onChange={(event) => {
+                                const value = event.target.value;
+                                if (!/\p{N}/u.test(value)) form.setData('name', value);
+                            }}
+                            required
+                            autoFocus
+                        />
                         {form.errors.name && <p className="text-destructive text-sm">{form.errors.name}</p>}
                     </div>
                     <div className="space-y-2">
@@ -41,7 +50,12 @@ export default function Create() {
                             id="phone"
                             type="tel"
                             value={form.data.phone}
-                            onChange={(event) => form.setData('phone', event.target.value)}
+                            onChange={(event) => {
+                                const value = event.target.value;
+                                if ((value.match(/[0-9]/g) || []).length <= 11) {
+                                    form.setData('phone', value);
+                                }
+                            }}
                             required
                         />
                         {form.errors.phone && <p className="text-destructive text-sm">{form.errors.phone}</p>}
